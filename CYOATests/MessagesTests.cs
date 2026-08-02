@@ -161,6 +161,23 @@ public class MessagesTests
         }
     }
 
+    [TestMethod]
+    public void ReadDictionary_PurseKeysExistInEnglish()
+    {
+        // English only, deliberately. MessageParityTests already proves the other three
+        // match English key for key; what it cannot catch is English itself missing the
+        // keys, since parity against an absent key passes vacuously in every language.
+        Messages messages = new Messages();
+        messages.SetCurrentLanguage("English");
+        messages.ReadDictionary();
+
+        foreach (string key in new[] { "roll_gold", "stats_gold" })
+        {
+            Assert.AreNotEqual($"[{key}]", messages.GetMessage(key),
+                $"Key '{key}' is missing from the English dictionary.");
+        }
+    }
+
     // --- IsValidRace ---
 
     [TestMethod]

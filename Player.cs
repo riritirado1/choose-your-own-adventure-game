@@ -1,5 +1,7 @@
 public class Player
 {
+    private const int PurseFloor = 5;
+
     private readonly Die _die = new Die();
 
     public string Name { get; set; } = "";
@@ -9,6 +11,7 @@ public class Player
     public int Strength { get; set; }
     public int Agility { get; set; }
     public int HealthPoints { get; set; }
+    public int Gold { get; set; }
 
     public Weapon? Weapon { get; set; }
 
@@ -23,6 +26,7 @@ public class Player
         int strengthModifier = RollStrength(messages);
         RollAgility(messages);
         RollHealthPoints(messages, strengthModifier);
+        RollGold(messages);
 
         PromptForNextAction(messages);
     }
@@ -120,6 +124,29 @@ public class Player
         HealthPoints = _die.Roll(20) + strengthModifier;
     }
 
+    private void RollGold(Messages messages)
+    {
+        PromptRoll(messages.GetMessage("roll_gold"), messages);
+        Gold = RollPurse();
+    }
+
+    /// <summary>
+    /// Rolls a Purse: a twenty-sided die plus a floor of 5, giving 6 to 25 gold.
+    ///
+    /// The floor is load-bearing and must not be dropped — see ADR-0002, which explains
+    /// what breaks without it.
+    ///
+    /// Kept separate from RollGold, and public, because that one prompts on the console
+    /// and so cannot be driven from a test. Note that this is a third seam: the merchant
+    /// spec named two (Merchant and TakeDamage) and said they were "deliberately kept to
+    /// two". This one is here because ticket 03 asks for the 6-25 range to be verified,
+    /// which nothing else in the class can reach.
+    /// </summary>
+    public int RollPurse()
+    {
+        return _die.Roll(20) + PurseFloor;
+    }
+
     private void PromptForNextAction(Messages messages)
     {
         while (true)
@@ -145,6 +172,7 @@ public class Player
         Console.WriteLine(messages.GetMessage("stats_strength") + Strength);
         Console.WriteLine(messages.GetMessage("stats_agility") + Agility);
         Console.WriteLine(messages.GetMessage("stats_health") + HealthPoints);
+        Console.WriteLine(messages.GetMessage("stats_gold") + Gold);
 
         if (Weapon != null)
         {

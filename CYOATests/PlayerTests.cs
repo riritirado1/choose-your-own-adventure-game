@@ -13,8 +13,36 @@ public class PlayerTests
         Assert.AreEqual(0, player.Strength);
         Assert.AreEqual(0, player.Agility);
         Assert.AreEqual(0, player.HealthPoints);
+        Assert.AreEqual(0, player.Gold);
 
         Assert.IsNull(player.Weapon);
+    }
+
+    // --- RollPurse ---
+    //
+    // The dice cannot be controlled from a test, so the Purse is checked statistically:
+    // enough rolls that a d20 hits every face, and every one of them inside 6-25.
+
+    [TestMethod]
+    public void RollPurse_StaysWithinSixToTwentyFive_AndReachesBothEnds()
+    {
+        const int sampleSize = 2000;
+
+        Player player = new Player();
+        var rolls = new List<int>();
+
+        for (int i = 0; i < sampleSize; i++)
+        {
+            int purse = player.RollPurse();
+
+            Assert.IsTrue(purse >= 6 && purse <= 25, $"Purse roll {purse} fell outside 6-25.");
+            rolls.Add(purse);
+        }
+
+        // Reaching both ends is what separates a real d20 plus the floor from a constant.
+        // Missing a face across 2000 rolls has probability (19/20)^2000 — not flaky.
+        Assert.AreEqual(6, rolls.Min(), "The Purse never reached its minimum of 6.");
+        Assert.AreEqual(25, rolls.Max(), "The Purse never reached its maximum of 25.");
     }
 
     // --- TakeDamage ---
