@@ -171,6 +171,28 @@ public class Player
         return _die.Roll(Weapon.MaxDamage);
     }
 
+    /// <summary>
+    /// Applies an already-rolled amount of damage to this Player's Health Points,
+    /// clamping at zero so they never go negative.
+    ///
+    /// The single place damage lands on a Player. Damage is passed in rather than
+    /// rolled here, which keeps this deterministic and testable — the dice cannot be
+    /// controlled from a test.
+    ///
+    /// Note for whoever adds Armor: ADR-0002 puts Protection and the minimum-damage
+    /// floor on an Armor.Reduce method, but the merchant spec deliberately overrode
+    /// that and made this the seam, to keep Armor a pure data class matching Weapon.
+    /// The ADR has not been amended, so trust the spec here.
+    /// </summary>
+    /// <param name="rawDamage">Damage that has already passed the dodge check.</param>
+    public void TakeDamage(int rawDamage)
+    {
+        HealthPoints -= rawDamage;
+
+        if (HealthPoints < 0)
+            HealthPoints = 0;
+    }
+
     public string Attack(Dragon dragon, Messages messages)
     {
         if (Weapon == null)
