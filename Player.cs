@@ -2,6 +2,12 @@ public class Player
 {
     private const int PurseFloor = 5;
 
+    /// <summary>
+    /// What a blow that got past the dodge costs at minimum, however much Protection
+    /// the Player is wearing. Load-bearing — see the note on TakeDamage.
+    /// </summary>
+    private const int MinimumLandedDamage = 1;
+
     private readonly Die _die = new Die();
 
     public string Name { get; set; } = "";
@@ -14,6 +20,9 @@ public class Player
     public int Gold { get; set; }
 
     public Weapon? Weapon { get; set; }
+
+    /// <summary>Null means unarmored. A Player has at most one Armor.</summary>
+    public Armor? Armor { get; set; }
 
     public void CreateCharacter(Messages messages)
     {
@@ -179,6 +188,12 @@ public class Player
             Console.WriteLine(messages.GetMessage("stats_weapon") + messages.TranslateWeaponForDisplay(Weapon.Type));
             Console.WriteLine(messages.GetMessage("stats_damage") + Weapon.MaxDamage);
         }
+
+        if (Armor != null)
+        {
+            Console.WriteLine(messages.GetMessage("stats_armor") + messages.GetMessage("armor_name"));
+            Console.WriteLine(messages.GetMessage("stats_protection") + Armor.Protection);
+        }
     }
 
     public int RollAttack()
@@ -200,25 +215,45 @@ public class Player
     }
 
     /// <summary>
-    /// Applies an already-rolled amount of damage to this Player's Health Points,
-    /// clamping at zero so they never go negative.
+    /// Applies an already-rolled amount of damage to this Player's Health Points:
+    /// subtracts Protection if the Player is armored, floors a landed blow at
+    /// <see cref="MinimumLandedDamage"/>, then clamps Health Points at zero so they
+    /// never go negative.
     ///
     /// The single place damage lands on a Player. Damage is passed in rather than
     /// rolled here, which keeps this deterministic and testable — the dice cannot be
     /// controlled from a test.
     ///
-    /// Note for whoever adds Armor: ADR-0002 puts Protection and the minimum-damage
-    /// floor on an Armor.Reduce method, but the merchant spec deliberately overrode
-    /// that and made this the seam, to keep Armor a pure data class matching Weapon.
-    /// The ADR has not been amended, so trust the spec here.
+    /// The floor is the most important line in the merchant feature. Without it, a
+    /// Protection value at or above the Dragon's Max Damage of 12 makes the Dragon
+    /// mathematically incapable of hurting the Player, and the game unloseable. It is
+    /// an explicit floor rather than an accident of the Protection value we happened
+    /// to price the Armor at — see ADR-0002. Do not simplify it away.
+    ///
+    /// ADR-0002 puts Protection and the floor on an Armor.Reduce method, but the
+    /// merchant spec deliberately overrode that and made this the seam, to keep Armor
+    /// a pure data class matching Weapon. The ADR has not been amended, so trust the
+    /// spec here.
     /// </summary>
     /// <param name="rawDamage">Damage that has already passed the dodge check.</param>
-    public void TakeDamage(int rawDamage)
+    /// <returns>
+    /// The damage actually dealt, so the caller can narrate what the Armor absorbed.
+    /// </returns>
+    public int TakeDamage(int rawDamage)
     {
-        HealthPoints -= rawDamage;
+        int damage = rawDamage;
+
+        // Guarded on rawDamage rather than applied unconditionally: no blow landed
+        // means nothing for the Armor to blunt, and nothing for the floor to invent.
+        if (Armor != null && rawDamage > 0)
+            damage = Math.Max(MinimumLandedDamage, rawDamage - Armor.Protection);
+
+        HealthPoints -= damage;
 
         if (HealthPoints < 0)
             HealthPoints = 0;
+
+        return damage;
     }
 
     public string Attack(Dragon dragon, Messages messages)

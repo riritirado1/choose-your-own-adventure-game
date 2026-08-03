@@ -16,6 +16,7 @@ public class PlayerTests
         Assert.AreEqual(0, player.Gold);
 
         Assert.IsNull(player.Weapon);
+        Assert.IsNull(player.Armor);
     }
 
     // --- RollPurse ---
@@ -99,5 +100,108 @@ public class PlayerTests
         player.TakeDamage(6);
 
         Assert.AreEqual(8, player.HealthPoints);
+    }
+
+    // --- TakeDamage: Armor ---
+    //
+    // Protection is subtracted from a blow that has already passed the dodge check, and
+    // a landed blow always costs at least 1 Health Point. Both boundaries are checked
+    // here because this is the only place they can be reached deterministically.
+
+    [TestMethod]
+    public void TakeDamage_ReducesALandedBlowByProtection_WhenArmored()
+    {
+        Player player = new Player
+        {
+            HealthPoints = 20,
+            Armor = new Armor("chain mail", 3, "[||||]")
+        };
+
+        player.TakeDamage(12);
+
+        Assert.AreEqual(11, player.HealthPoints, "12 damage against Protection 3 should cost 9 Health Points.");
+    }
+
+    [TestMethod]
+    public void TakeDamage_CostsOneHealthPoint_WhenProtectionEqualsTheDamage()
+    {
+        Player player = new Player
+        {
+            HealthPoints = 20,
+            Armor = new Armor("chain mail", 3, "[||||]")
+        };
+
+        player.TakeDamage(3);
+
+        Assert.AreEqual(19, player.HealthPoints);
+    }
+
+    [TestMethod]
+    public void TakeDamage_CostsOneHealthPoint_WhenTheDamageIsOne()
+    {
+        Player player = new Player
+        {
+            HealthPoints = 20,
+            Armor = new Armor("chain mail", 3, "[||||]")
+        };
+
+        player.TakeDamage(1);
+
+        Assert.AreEqual(19, player.HealthPoints);
+    }
+
+    [TestMethod]
+    public void TakeDamage_StillCostsOneHealthPoint_WhenProtectionExceedsTheDragonsMaximumDamage()
+    {
+        // The floor is what keeps the game losable. Without it, Protection of 12 or more
+        // makes the Dragon incapable of hurting an armored Player. See ADR-0002.
+        Player player = new Player
+        {
+            HealthPoints = 20,
+            Armor = new Armor("plate of the gods", 500, "[####]")
+        };
+
+        player.TakeDamage(12);
+
+        Assert.AreEqual(19, player.HealthPoints);
+    }
+
+    [TestMethod]
+    public void TakeDamage_LeavesHealthPointsUntouched_WhenAnArmoredPlayerTakesNoDamage()
+    {
+        // No blow landed, so the minimum-damage floor must not invent one.
+        Player player = new Player
+        {
+            HealthPoints = 20,
+            Armor = new Armor("chain mail", 3, "[||||]")
+        };
+
+        player.TakeDamage(0);
+
+        Assert.AreEqual(20, player.HealthPoints);
+    }
+
+    [TestMethod]
+    public void TakeDamage_ReturnsTheDamageActuallyDealt_WhenArmored()
+    {
+        Player player = new Player
+        {
+            HealthPoints = 20,
+            Armor = new Armor("chain mail", 3, "[||||]")
+        };
+
+        int dealt = player.TakeDamage(10);
+
+        Assert.AreEqual(7, dealt);
+    }
+
+    [TestMethod]
+    public void TakeDamage_ReturnsTheDamageActuallyDealt_WhenUnarmored()
+    {
+        Player player = new Player { HealthPoints = 20 };
+
+        int dealt = player.TakeDamage(10);
+
+        Assert.AreEqual(10, dealt);
     }
 }

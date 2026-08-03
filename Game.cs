@@ -12,6 +12,11 @@ public class Game
 
         Dragon dragon = new Dragon(die);
 
+        // One Merchant for the whole game, so he is still on the south path when a
+        // Player who left without buying comes back. He holds no state of his own —
+        // what the Player owns lives on the Player — so revisiting is safe.
+        Merchant merchant = new Merchant();
+
         // Language selection shown before Messages dictionary is loaded
         Console.WriteLine("Select language / Selecciona idioma / Choisissez la langue / Scegli la lingua:");
         Console.WriteLine("1. English  2. Espanol  3. Francais  4. Italiano");
@@ -62,6 +67,10 @@ public class Game
                     else if (selectedPath == "south")
                     {
                         Console.WriteLine(messages.GetMessage("south_path_narrative"));
+
+                        // Unlike the north branch, the south path does not end the
+                        // adventure: the Player returns to the path prompt afterwards.
+                        HandleMerchantEncounter(player, merchant, messages);
                     }
                     else if (selectedPath == "north")
                     {
@@ -137,6 +146,81 @@ public class Game
 
             Console.WriteLine(messages.GetMessage("path_invalid"));
         }
+    }
+
+    /// <summary>
+    /// The Merchant's shop, mirroring HandleDragonEncounter: this owns the console, and
+    /// the Merchant itself owns the transaction. Returns when the Player takes their
+    /// leave, which puts them back at the path prompt rather than ending the adventure.
+    ///
+    /// The menu is numbered, matching the main menu, so it needs no parsing code and no
+    /// new section in the language data — see ADR-0002.
+    /// </summary>
+    private void HandleMerchantEncounter(Player player, Merchant merchant, Messages messages)
+    {
+        Console.WriteLine(messages.GetMessage("merchant_intro"));
+
+        while (true)
+        {
+            Console.WriteLine(messages.GetMessage("merchant_wares_header"));
+            Console.WriteLine(string.Format(messages.GetMessage("merchant_your_gold"), player.Gold));
+            Console.WriteLine(string.Format(
+                messages.GetMessage("merchant_option_armor"),
+                messages.GetMessage("armor_name"),
+                merchant.ArmorPrice,
+                merchant.ArmorProtection));
+            Console.WriteLine(messages.GetMessage("merchant_option_leave"));
+            Console.Write(messages.GetMessage("enter_choice"));
+
+            string? input = Console.ReadLine();
+
+            // Null means the input stream ended, so re-prompting would spin forever.
+            if (input == null)
+                return;
+
+            string choice = input.Trim();
+
+            if (choice == "1")
+            {
+                BuyArmor(player, merchant, messages);
+                continue;
+            }
+
+            if (choice == "2")
+            {
+                Console.WriteLine(messages.GetMessage("merchant_farewell"));
+                return;
+            }
+
+            // Anything else re-prompts: a typo keeps the Player in the shop rather than
+            // ejecting them from it.
+            Console.WriteLine(messages.GetMessage("invalid"));
+        }
+    }
+
+    private void BuyArmor(Player player, Merchant merchant, Messages messages)
+    {
+        PurchaseOutcome outcome = merchant.SellArmor(player);
+
+        if (outcome == PurchaseOutcome.AlreadyOwned)
+        {
+            Console.WriteLine(messages.GetMessage("merchant_already_has_armor"));
+            return;
+        }
+
+        if (outcome == PurchaseOutcome.CannotAfford)
+        {
+            Console.WriteLine(messages.GetMessage("merchant_cannot_afford"));
+            return;
+        }
+
+        Console.WriteLine(string.Format(
+            messages.GetMessage("merchant_bought_armor"),
+            merchant.ArmorPrice,
+            messages.GetMessage("armor_name"),
+            merchant.ArmorProtection));
+
+        Console.WriteLine(player.Armor!.AsciiArt);
     }
 
     private void HandleDragonEncounter(Player player, Dragon dragon, Messages messages)

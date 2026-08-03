@@ -92,10 +92,19 @@ public class Dragon
             return string.Join(Environment.NewLine, output);
         }
 
-        int damage = RollDamage();
-        player.TakeDamage(damage);
+        int rawDamage = RollDamage();
+
+        // The Player applies their own Protection and the minimum-damage floor, and
+        // reports back what the blow actually cost, so the narration matches the
+        // Health Points that were lost rather than the roll behind them.
+        int damage = player.TakeDamage(rawDamage);
+        int absorbed = rawDamage - damage;
 
         output.Add(string.Format(messages.GetMessage("dragon_damage_dealt"), Name, damage));
+
+        if (absorbed > 0)
+            output.Add(string.Format(messages.GetMessage("armor_absorbed"), absorbed));
+
         output.Add(string.Format(messages.GetMessage("player_health_now"), player.Name, player.HealthPoints));
 
         if (player.HealthPoints <= 0)
