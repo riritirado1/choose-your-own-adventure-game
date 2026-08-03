@@ -24,6 +24,15 @@ public class Player
     /// <summary>Null means unarmored. A Player has at most one Armor.</summary>
     public Armor? Armor { get; set; }
 
+    /// <summary>
+    /// Whether the Merchant has enchanted this Player's Weapon. A Weapon is either
+    /// enchanted or it is not; there are no degrees.
+    ///
+    /// A flag rather than an inference from Max Damage, which cannot tell an enchanted
+    /// dagger (6 + 5) from an unenchanted long bow (8).
+    /// </summary>
+    public bool WeaponIsEnchanted { get; set; }
+
     public void CreateCharacter(Messages messages)
     {
         Race = PromptForRace(messages);
@@ -185,7 +194,7 @@ public class Player
 
         if (Weapon != null)
         {
-            Console.WriteLine(messages.GetMessage("stats_weapon") + messages.TranslateWeaponForDisplay(Weapon.Type));
+            Console.WriteLine(messages.GetMessage("stats_weapon") + DisplayWeaponName(messages));
             Console.WriteLine(messages.GetMessage("stats_damage") + Weapon.MaxDamage);
         }
 
@@ -194,6 +203,31 @@ public class Player
             Console.WriteLine(messages.GetMessage("stats_armor") + messages.GetMessage("armor_name"));
             Console.WriteLine(messages.GetMessage("stats_protection") + Armor.Protection);
         }
+    }
+
+    /// <summary>
+    /// This Player's Weapon as it should read on screen: the translated weapon name,
+    /// wrapped in the language's enchanted-weapon format string once the Merchant has
+    /// enchanted it.
+    ///
+    /// A format string rather than a translated "Enchanted " prefix, because Spanish,
+    /// French, and Italian place the adjective after the noun — see ADR-0002.
+    ///
+    /// The one place the enchanted name is built, so that the character stats display,
+    /// the combat stats display, and the attack narration cannot drift apart.
+    /// </summary>
+    /// <returns>An empty string for a Player with no Weapon, which has no name to show.</returns>
+    public string DisplayWeaponName(Messages messages)
+    {
+        if (Weapon == null)
+            return "";
+
+        string translated = messages.TranslateWeaponForDisplay(Weapon.Type);
+
+        if (!WeaponIsEnchanted)
+            return translated;
+
+        return string.Format(messages.GetMessage("enchanted_weapon_format"), translated);
     }
 
     public int RollAttack()
@@ -266,7 +300,7 @@ public class Player
         output.Add(string.Format(
             messages.GetMessage("player_attack_intro"),
             messages.TranslateOccupationForDisplay(Occupation),
-            messages.TranslateWeaponForDisplay(Weapon.Type)
+            DisplayWeaponName(messages)
         ));
 
         // If this fails to compile, change AsciiArt to whatever exists in Weapon.cs

@@ -17,6 +17,89 @@ public class PlayerTests
 
         Assert.IsNull(player.Weapon);
         Assert.IsNull(player.Armor);
+        Assert.IsFalse(player.WeaponIsEnchanted);
+    }
+
+    // --- RollDamage after the Enchantment ---
+
+    [TestMethod]
+    public void RollDamage_ReachesAboveTheOldMaximum_AfterTheWeaponIsEnchanted()
+    {
+        // The dice cannot be controlled from a test, so the upgrade is checked the same
+        // way the Purse is: enough rolls that the new top of the range must be reached.
+        const int sampleSize = 2000;
+        const int unenchantedMaxDamage = 12;
+        const int enchantedMaxDamage = unenchantedMaxDamage + 5;
+
+        Player player = new Player
+        {
+            Weapon = new Weapon("long sword", enchantedMaxDamage, "-)=====>"),
+            WeaponIsEnchanted = true
+        };
+
+        var rolls = new List<int>();
+
+        for (int i = 0; i < sampleSize; i++)
+        {
+            int damage = player.RollDamage();
+
+            Assert.IsTrue(damage >= 1 && damage <= enchantedMaxDamage,
+                $"Damage roll {damage} fell outside 1-{enchantedMaxDamage}.");
+            rolls.Add(damage);
+        }
+
+        Assert.IsTrue(rolls.Max() > unenchantedMaxDamage,
+            "An enchanted weapon never rolled harder than an unenchanted one could.");
+    }
+
+    [TestMethod]
+    public void Attack_TakesMoreOffTheDragon_WhenTheWeaponIsEnchanted()
+    {
+        // The upgrade end to end: bought from the real Merchant at the live prices, then
+        // swung through the real attack path. The Player always hits and the Dragon
+        // never dodges, so every swing lands.
+        const int sampleSize = 2000;
+        const int unenchantedMaxDamage = 12;
+
+        Messages messages = new Messages();
+        messages.ReadDictionary();
+
+        Merchant merchant = new Merchant();
+
+        Player player = new Player
+        {
+            Name = "TestHero",
+            Race = "Human",
+            Occupation = "Fighter",
+            Strength = 20,
+            Gold = merchant.EnchantmentPrice,
+            Weapon = new Weapon("long sword", unenchantedMaxDamage, "-)=====>")
+        };
+
+        Assert.AreEqual(PurchaseOutcome.Bought, merchant.SellEnchantment(player));
+
+        int enchantedMaxDamage = player.Weapon!.MaxDamage;
+
+        Assert.IsTrue(enchantedMaxDamage > unenchantedMaxDamage,
+            "The Merchant did not actually raise the weapon's Max Damage.");
+
+        Dragon dragon = new Dragon(new Die()) { Agility = 0 };
+        var hits = new List<int>();
+
+        for (int i = 0; i < sampleSize; i++)
+        {
+            dragon.HealthPoints = 1000;
+
+            player.Attack(dragon, messages);
+
+            hits.Add(1000 - dragon.HealthPoints);
+        }
+
+        Assert.IsTrue(hits.All(damage => damage >= 1 && damage <= enchantedMaxDamage),
+            $"A landed blow fell outside the enchanted band of 1-{enchantedMaxDamage}.");
+
+        Assert.IsTrue(hits.Max() > unenchantedMaxDamage,
+            "The enchanted weapon never took more off the Dragon than an unenchanted one could.");
     }
 
     // --- RollPurse ---

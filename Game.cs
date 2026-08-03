@@ -162,6 +162,15 @@ public class Game
 
         while (true)
         {
+            // Checked each time round rather than only on arrival, so buying the last
+            // good closes the encounter instead of re-offering a menu that can do
+            // nothing. Said plainly, and the Player goes back to the path prompt.
+            if (merchant.HasNothingLeftToSell(player))
+            {
+                Console.WriteLine(messages.GetMessage("merchant_nothing_left"));
+                return;
+            }
+
             Console.WriteLine(messages.GetMessage("merchant_wares_header"));
             Console.WriteLine(string.Format(messages.GetMessage("merchant_your_gold"), player.Gold));
             Console.WriteLine(string.Format(
@@ -169,6 +178,11 @@ public class Game
                 messages.GetMessage("armor_name"),
                 merchant.ArmorPrice,
                 merchant.ArmorProtection));
+            Console.WriteLine(string.Format(
+                messages.GetMessage("merchant_option_enchantment"),
+                messages.GetMessage("enchantment_name"),
+                merchant.EnchantmentPrice,
+                merchant.EnchantmentDamageBonus));
             Console.WriteLine(messages.GetMessage("merchant_option_leave"));
             Console.Write(messages.GetMessage("enter_choice"));
 
@@ -187,6 +201,12 @@ public class Game
             }
 
             if (choice == "2")
+            {
+                BuyEnchantment(player, merchant, messages);
+                continue;
+            }
+
+            if (choice == "3")
             {
                 Console.WriteLine(messages.GetMessage("merchant_farewell"));
                 return;
@@ -221,6 +241,39 @@ public class Game
             merchant.ArmorProtection));
 
         Console.WriteLine(player.Armor!.AsciiArt);
+    }
+
+    private void BuyEnchantment(Player player, Merchant merchant, Messages messages)
+    {
+        PurchaseOutcome outcome = merchant.SellEnchantment(player);
+
+        if (outcome == PurchaseOutcome.NoWeapon)
+        {
+            Console.WriteLine(messages.GetMessage("merchant_no_weapon"));
+            return;
+        }
+
+        if (outcome == PurchaseOutcome.AlreadyOwned)
+        {
+            Console.WriteLine(messages.GetMessage("merchant_already_enchanted"));
+            return;
+        }
+
+        // A refusal keeps the Player in the shop, where the Armor is still on offer —
+        // the Enchantment is the first good a Purse can fail to reach.
+        if (outcome == PurchaseOutcome.CannotAfford)
+        {
+            Console.WriteLine(messages.GetMessage("merchant_cannot_afford"));
+            return;
+        }
+
+        Console.WriteLine(string.Format(
+            messages.GetMessage("merchant_bought_enchantment"),
+            merchant.EnchantmentPrice,
+            player.DisplayWeaponName(messages),
+            player.Weapon!.MaxDamage));
+
+        Console.WriteLine(player.Weapon!.AsciiArt);
     }
 
     private void HandleDragonEncounter(Player player, Dragon dragon, Messages messages)
