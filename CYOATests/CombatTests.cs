@@ -148,4 +148,43 @@ public class CombatTests
         StringAssert.Contains(result, messages.GetMessage("stats_weapon"));
         StringAssert.Contains(result, messages.GetMessage("stats_damage"));
     }
+
+    // --- Armor in the combat stats display ---
+    //
+    // The second of the two display sites, and the one that is easy to forget. Without
+    // it the Armor is invisible during the only fight in the game.
+
+    [TestMethod]
+    public void GetCombatStatsDisplay_IncludesArmorAndProtection_WhenThePlayerIsArmored()
+    {
+        Player player = CreateTestPlayer();
+        player.Armor = new Armor("chain mail", 3, "[==||==]");
+
+        Dragon dragon = CreateTestDragon();
+        Messages messages = CreateEnglishMessages();
+
+        Combat combat = new Combat(player, dragon, messages);
+
+        string result = combat.GetCombatStatsDisplay();
+
+        StringAssert.Contains(result, messages.GetMessage("stats_armor"));
+        StringAssert.Contains(result, messages.GetMessage("armor_name"));
+        StringAssert.Contains(result, messages.GetMessage("stats_protection"));
+        StringAssert.Contains(result, "3");
+    }
+
+    [TestMethod]
+    public void GetCombatStatsDisplay_OmitsArmorLines_WhenThePlayerIsUnarmored()
+    {
+        Player player = CreateTestPlayer();
+        Dragon dragon = CreateTestDragon();
+        Messages messages = CreateEnglishMessages();
+
+        Combat combat = new Combat(player, dragon, messages);
+
+        string result = combat.GetCombatStatsDisplay();
+
+        Assert.IsFalse(result.Contains(messages.GetMessage("stats_armor")),
+            "An unarmored Player should have no Armor line in the combat stats.");
+    }
 }

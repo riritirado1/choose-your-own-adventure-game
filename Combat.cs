@@ -60,8 +60,16 @@ public class Combat
 
         if (player.Weapon != null)
         {
-            output.Add(messages.GetMessage("stats_weapon") + messages.TranslateWeaponForDisplay(player.Weapon.Type));
+            output.Add(messages.GetMessage("stats_weapon") + player.DisplayWeaponName(messages));
             output.Add(messages.GetMessage("stats_damage") + player.Weapon.MaxDamage);
+        }
+
+        // The second of the two places Armor is displayed. Without this one it is
+        // invisible during the only fight in the game — see ADR-0002.
+        if (player.Armor != null)
+        {
+            output.Add(messages.GetMessage("stats_armor") + messages.GetMessage("armor_name"));
+            output.Add(messages.GetMessage("stats_protection") + player.Armor.Protection);
         }
 
         output.Add("");
