@@ -142,10 +142,11 @@ public class MerchantTests
     }
 
     [TestMethod]
-    public void SellArmor_RefusesOnAffordability_BeforeCheckingWhatThePlayerOwns()
+    public void SellArmor_SpendsNoGold_WhenAnArmoredPlayerCannotPayEither()
     {
-        // A broke Player who is already armored is refused for one reason or the other;
-        // what matters is that neither path spends gold they do not have.
+        // Both refusals apply at once. Which message the Player gets is settled by the
+        // order of the checks in SellArmor; what is asserted here is the part that must
+        // hold whichever fires — no gold leaves a Purse that cannot afford anything.
         Merchant merchant = CreateMerchant();
         Player player = CreatePlayer(0);
         player.Armor = new Armor("chain mail", TestArmorProtection, "[||||]");
